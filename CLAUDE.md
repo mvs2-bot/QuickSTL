@@ -15,7 +15,7 @@ Sprache in UI, Kommentaren und Commits: Deutsch. Ausführliche Beschreibung: `RE
 | Datei | Inhalt |
 | --- | --- |
 | `index.html` | komplette Seite: Theme-Vorab-Skript, CSS (`<style>`), Markup, Viewer-Logik |
-| `shared/ios-nav.js` | **Kopie** aus `mvs2-bot.github.io/shared/` – nur dort ändern, dann kopieren |
+| `/shared/ios-nav.js` | zentral aus `mvs2-bot.github.io/shared/` geladen (keine Kopie mehr, im SW-Cache); nur dort ändern |
 | `manifest.json`, `icon.svg`, `icons/` | PWA-Icons (kein Service Worker) |
 
 ## Hinweise
