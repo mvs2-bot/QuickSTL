@@ -1,6 +1,6 @@
 # QuickSTL
 
-STL-Dateien im Browser ansehen und vermessen: [mvs2-bot.github.io/QuickSTL](https://mvs2-bot.github.io/QuickSTL/). Die Datei bleibt auf dem Gerät, nichts wird hochgeladen.
+STL-, 3MF- und OBJ-Dateien im Browser ansehen und vermessen: [mvs2-bot.github.io/QuickSTL](https://mvs2-bot.github.io/QuickSTL/). Die Datei bleibt auf dem Gerät, nichts wird hochgeladen.
 
 ## Funktionen
 
@@ -9,10 +9,12 @@ STL-Dateien im Browser ansehen und vermessen: [mvs2-bot.github.io/QuickSTL](http
 - **Messen:** zwei Punkte antippen, rastet an Ecken ein
 - **Schnitt:** Modell in X, Y oder Z aufschneiden und hineinsehen
 - **Drehen und ablegen:** um 90° drehen oder eine Fläche antippen, die auf dem Bett liegen soll; gedrehtes Modell als STL speichern
+- **Automatisch ausrichten:** sucht die Lage mit wenig Überhang und großer Auflage
+- **Größe:** in Prozent, auf ein Zielmaß oder von Zoll auf Millimeter umrechnen
 - **Druck-Check:** passt es aufs Bett, Überhänge über 45° farbig, offene Kanten im Netz
 - **Bild:** Ansicht als PNG speichern
 - **Filament:** Material, Füllung und Preis einstellbar (localStorage `quickstl-druck`); grobe Schätzung in Gramm und Euro (1,2 mm Wand), kein Ersatz für den Slicer
-- **Öffnen:** über „STL öffnen“ oder Datei auf die Ansicht ziehen; als installierte App auch per Doppelklick auf eine STL-Datei (Chrome, Edge)
+- **Öffnen:** STL, 3MF (auch Projekte aus Bambu Studio, mehrere Teile einzeln wählbar) und OBJ über „Datei öffnen“ oder Datei auf die Ansicht ziehen; als installierte App auch per Doppelklick auf die Datei (Chrome, Edge)
 - **Offline:** nach dem ersten Laden ohne Internet nutzbar, als App installierbar
 
 ## Technik

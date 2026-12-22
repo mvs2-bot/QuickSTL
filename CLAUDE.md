@@ -1,6 +1,6 @@
 # CLAUDE.md – QuickSTL
 
-Werkzeug-Seite: STL-Dateien im Browser ansehen und vermessen (nichts wird hochgeladen). Unter `/QuickSTL/` auf GitHub Pages.
+Werkzeug-Seite: STL-, 3MF- und OBJ-Dateien im Browser ansehen und vermessen (nichts wird hochgeladen). Unter `/QuickSTL/` auf GitHub Pages.
 Kein Build, kein npm, kein Login: reines HTML/CSS/JS, three.js `0.128.0` (inkl. OrbitControls, STLLoader) per CDN.
 Sprache in UI, Kommentaren und Commits: Deutsch. Ausführliche Beschreibung: `README.md`.
 
@@ -16,6 +16,7 @@ Sprache in UI, Kommentaren und Commits: Deutsch. Ausführliche Beschreibung: `RE
 | Datei | Inhalt |
 | --- | --- |
 | `index.html` | komplette Seite: Theme-Vorab-Skript, CSS (`<style>`), Markup, Viewer-Logik |
+| `formate.js` | liest 3MF (ZIP + XML, Bambu-Pfade `p:path`) und OBJ ohne Bibliothek: `QSFormate.lesen()` gibt Teile mit Dreiecks-Punkten in mm |
 | `/shared/ios-nav.js` | zentral aus `mvs2-bot.github.io/shared/` geladen (keine Kopie mehr, im SW-Cache); nur dort ändern |
 | `sw.js` | Service Worker (Offline, inkl. three.js vom CDN) |
 | `manifest.json`, `icon.svg`, `icons/` | PWA |

@@ -63,7 +63,7 @@
   .vtools .spacer { flex: 1; }
   .stage { position: relative; height: min(62vh, 560px); min-height: 320px; background: var(--stage); touch-action: none; }
   .stage canvas { display: block; width: 100%; height: 100%; }
-  .stage.drag::after { content: "STL-Datei hier ablegen"; position: absolute; inset: 12px; border: 2px dashed var(--p1); border-radius: var(--radius-s);
+  .stage.drag::after { content: "3D-Datei hier ablegen"; position: absolute; inset: 12px; border: 2px dashed var(--p1); border-radius: var(--radius-s);
     display: grid; place-items: center; color: var(--p1); font-weight: 600; background: color-mix(in srgb, var(--p1-soft) 70%, transparent); }
   .hint { position: absolute; left: 12px; bottom: 10px; max-width: calc(100% - 116px); transition: opacity .25s; pointer-events: none; font-size: 11px; font-weight: 500; color: var(--mute); background: color-mix(in srgb, var(--card) 80%, transparent); padding: 4px 9px; border-radius: 10px; }
   .hint.off { opacity: 0; }
@@ -152,6 +152,7 @@
     main { grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; }
     .stage { height: min(calc(100vh - 170px), 1000px); }
   }
+#partRow[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -161,6 +162,7 @@
   <symbol id="ruler" viewBox="0 0 24 24"><path d="M3.5 15.5 15.5 3.5l5 5-12 12zM7 12l2 2M10 9l2.5 2.5M13 6l2 2"/></symbol>
   <symbol id="camera" viewBox="0 0 24 24"><path d="M4 8h3l1.6-2.5h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></symbol>
   <symbol id="flat" viewBox="0 0 24 24"><path d="M3 20h18M12 3v9M8.5 9 12 12.5 15.5 9M7 16h10"/></symbol>
+  <symbol id="auto" viewBox="0 0 24 24"><path d="M4 20h16M7 16.5l8.5-8.5 2.5 2.5L9.5 19M17 3v3M20.5 5.5h-3M5 5v2.5M3.8 6.2h2.5"/></symbol>
   <symbol id="save" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></symbol>
   <symbol id="ok" viewBox="0 0 24 24"><path d="M5 12.5 10 17.5 19 7"/></symbol>
   <symbol id="warn" viewBox="0 0 24 24"><path d="M12 4 2.8 19.5h18.4zM12 10v4.5M12 17.2v.1"/></symbol>
@@ -169,7 +171,7 @@
 <header>
   <div class="wrap bar">
     <img class="logo" src="icon.svg" alt="">
-    <div class="head"><h1>QuickSTL</h1><div class="sub">STL ansehen, vermessen, prüfen</div></div>
+    <div class="head"><h1>QuickSTL</h1><div class="sub">3D-Dateien ansehen, vermessen, prüfen</div></div>
     <button class="icon-btn" id="themeBtn" type="button" aria-label="Hell oder dunkel" title="Hell / Dunkel">
       <svg class="ic" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
     </button>
@@ -207,11 +209,12 @@
         <span class="fi"><svg class="ic"><use href="#cube"/></svg></span>
         <div style="min-width:0"><b id="fname">Beispiel: Halter.stl</b><small id="fsize">Beispielmodell</small></div>
       </div>
-      <input type="file" id="fileIn" accept=".stl" hidden>
+      <input type="file" id="fileIn" accept=".stl,.3mf,.obj,model/stl,model/3mf,model/obj" hidden>
       <button class="btn" type="button" id="openBtn">
-        <svg class="ic" viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/></svg>STL öffnen
+        <svg class="ic" viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/></svg>Datei öffnen
       </button>
-      <p class="note">oder Datei auf die Ansicht ziehen · bleibt auf deinem Gerät</p>
+      <div class="row" id="partRow" hidden><label for="part">Teil</label><select class="field" id="part"></select></div>
+      <p class="note">STL, 3MF oder OBJ, auch per Ziehen · bleibt auf deinem Gerät</p>
     </section>
 
     <section class="card">
@@ -248,15 +251,24 @@
     <section class="card">
       <h2>Ausrichten</h2>
       <div class="tools">
+        <button class="tbtn wide" id="autoBtn" type="button"><svg class="ic"><use href="#auto"/></svg>Automatisch ausrichten</button>
         <button class="tbtn" type="button" data-rot="x" aria-label="Um X 90 Grad drehen">X 90°</button>
         <button class="tbtn" type="button" data-rot="y" aria-label="Um Y 90 Grad drehen">Y 90°</button>
         <button class="tbtn" type="button" data-rot="z" aria-label="Um Z 90 Grad drehen">Z 90°</button>
         <button class="tbtn wide" id="flatBtn" type="button" aria-pressed="false"><svg class="ic"><use href="#flat"/></svg>Fläche aufs Bett legen</button>
-        <button class="tbtn wide" id="saveBtn" type="button" hidden><svg class="ic"><use href="#save"/></svg>Gedrehte STL speichern</button>
+        <button class="tbtn wide" id="saveBtn" type="button" hidden><svg class="ic"><use href="#save"/></svg><span id="saveTxt">Geänderte STL speichern</span></button>
       </div>
       <div class="row" style="margin-top:6px"><span>Überhänge über 45°</span>
         <button class="switch" id="overSw" type="button" role="switch" aria-checked="false" aria-label="Überhänge über 45 Grad einfärben"></button></div>
       <p class="state" id="over" hidden></p>
+    </section>
+
+    <section class="card">
+      <h2>Größe</h2>
+      <div class="row"><label for="pct">Skalierung</label><span class="unit"><input class="field" id="pct" type="text" inputmode="decimal" autocomplete="off"> %</span></div>
+      <div class="row"><span class="unit"><select class="field" id="dimAx" aria-label="Achse für das Zielmaß"><option value="x">Breite X</option><option value="y">Tiefe Y</option><option value="z">Höhe Z</option></select></span>
+        <span class="unit"><input class="field" id="dimV" type="text" inputmode="decimal" autocomplete="off" aria-label="Zielmaß in Millimetern"> mm</span></div>
+      <div class="tools" style="margin-top:6px"><button class="tbtn wide" id="inchBtn" type="button">Datei ist in Zoll (× 25,4)</button></div>
     </section>
 
     <section class="card">
@@ -301,6 +313,7 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js" integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js" integrity="sha384-wagZhIFgY4hD+7awjQjR4e2E294y6J2HSnd8eTNc15ZubTeQeVRZwhQJ+W6hnBsf" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js" integrity="sha384-QF8EmP6pyNE+i7WmcltzC4ddzFVKDxfn5WD5gXyKTSE4SCw0R25TI+q0LUlnf7tq" crossorigin="anonymous"></script>
+<script src="formate.js"></script>
 <script>
 (function () {
   const $ = id => document.getElementById(id);
@@ -386,7 +399,7 @@
   renderer.localClippingEnabled = true;
   const plane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0);
   const mat = new THREE.MeshStandardMaterial({ color: '#e11d48', roughness: 0.55, metalness: 0.05, side: THREE.DoubleSide });
-  let dirty = true, color = '#e11d48', fileName = 'Halter.stl', cutAxis = '', tool = '';
+  let dirty = true, color = '#e11d48', fileName = 'Halter.stl', cutAxis = '', tool = '', factor = 1;
   let mesh = null, grid = null, size = new THREE.Vector3(), view = 'iso';
 
   // Beispielmodell: Halter (Grundplatte + Rückwand + Lippe), Maße in mm, als Ersatz bis eine eigene Datei geladen ist
@@ -403,13 +416,11 @@
   function show(geo, name, bytes) {
     if (mesh) { scene.remove(mesh); mesh.geometry.dispose(); }
     mesh = new THREE.Mesh(geo, mat); scene.add(mesh);
-    fileName = name.replace(/^Beispiel: /, '');
+    fileName = name.replace(/^Beispiel: /, ''); factor = 1;
     $('fname').textContent = name;
     $('fsize').textContent = !bytes ? 'Beispielmodell' : bytes < 1048576 ? fmt(bytes / 1024, 0) + ' KB' : fmt(bytes / 1048576, 1) + ' MB';
-    $('saveBtn').hidden = true;
-    mesh.userData = { vol: volume(geo), surf: area(geo) };
-    $('vol').textContent = fmt(mesh.userData.vol / 1000, 2) + ' cm³';
-    $('surf').textContent = fmt(mesh.userData.surf / 100, 1) + ' cm²';
+    $('saveBtn').hidden = !bytes || /\.stl$/i.test(name); $('saveTxt').textContent = 'Als STL speichern';
+    amounts();
     const tris = geo.attributes.position.count / 3;
     $('tris').textContent = tris.toLocaleString('de-DE');
     place(); buildGrid(); fit();
@@ -425,6 +436,12 @@
     }
   }
 
+  function amounts() {
+    const u = mesh.userData = { vol: volume(mesh.geometry), surf: area(mesh.geometry) };
+    $('vol').textContent = fmt(u.vol / 1000, 2) + ' cm³'; $('surf').textContent = fmt(u.surf / 100, 1) + ' cm²';
+  }
+  function changed() { $('saveBtn').hidden = false; $('saveTxt').textContent = 'Geänderte STL speichern'; }
+
   // Modell mittig auf die Bauplatte stellen und alles aktualisieren, was von der Lage abhängt
   function place() {
     const geo = mesh.geometry, c = new THREE.Vector3();
@@ -432,14 +449,64 @@
     geo.translate(-c.x, -c.y, -geo.boundingBox.min.z);
     geo.computeBoundingBox(); geo.computeBoundingSphere(); geo.boundingBox.getSize(size);
     $('dx').textContent = fmt(size.x); $('dy').textContent = fmt(size.y); $('dz').textContent = fmt(size.z);
+    $('pct').value = num(factor * 100, 1); $('dimV').value = num(size[$('dimAx').value], 2);
     clearMeasure(); hint(''); overhang(); setCut(); print();
   }
   function rotate(q) {
     const g = mesh.geometry;
     g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(q));
-    g.computeVertexNormals(); $('saveBtn').hidden = false;
+    g.computeVertexNormals(); changed();
     place(); buildGrid(); fit();
   }
+
+  // Größe: gleichmäßig in alle Richtungen, 'factor' = Verhältnis zur geöffneten Datei
+  const num = (n, d) => n.toLocaleString('de-DE', { maximumFractionDigits: d, useGrouping: false });
+  const read = el => parseFloat(el.value.replace(',', '.'));
+  function scale(f) {
+    if (!(f > 0) || !isFinite(f) || factor * f < 1e-4 || factor * f > 1e5) { place(); return; }
+    if (Math.abs(f - 1) < 1e-6) return;
+    factor *= f; mesh.geometry.scale(f, f, f); amounts(); changed(); place(); buildGrid(); fit();
+  }
+  $('pct').addEventListener('change', () => scale(read($('pct')) / 100 / factor));
+  $('dimV').addEventListener('change', () => scale(read($('dimV')) / size[$('dimAx').value]));
+  $('dimAx').addEventListener('change', () => { $('dimV').value = num(size[$('dimAx').value], 2); });
+  $('inchBtn').onclick = () => scale(25.4);
+
+  // Automatisch ausrichten: größte Flächenrichtungen als Unterseite durchprobieren, wenig Überhang + viel Auflage gewinnt
+  function bestDown() {
+    const p = mesh.geometry.attributes.position.array, step = 9 * Math.max(1, Math.ceil(p.length / 9 / 60000));
+    const T = [], dirs = new Map(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+    for (let i = 0; i < p.length; i += step) {
+      a.fromArray(p, i); b.fromArray(p, i + 3).sub(a); c.fromArray(p, i + 6).sub(a); b.cross(c);
+      const len = b.length(); if (!len) continue; b.divideScalar(len);
+      T.push([b.x, b.y, b.z, len / 2, i]);
+      const k = [b.x, b.y, b.z].map(v => Math.round(v * 40)).join(), d = dirs.get(k) || { n: new THREE.Vector3(), s: 0 };
+      d.n.addScaledVector(b, len); d.s += len; dirs.set(k, d);
+    }
+    const cand = [...dirs.values()].sort((x, y) => y.s - x.s).slice(0, 24).map(d => d.n.normalize());
+    [[0, 0, -1], [0, 0, 1], [1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0]].forEach(v => cand.push(new THREE.Vector3(...v)));
+    const surf = T.reduce((s, t) => s + t[3], 0) || 1; let best = null;
+    cand.forEach(d => {
+      let lo = -Infinity, hi = Infinity;
+      for (let i = 0; i < p.length; i += 3) { const h = p[i] * d.x + p[i + 1] * d.y + p[i + 2] * d.z; if (h > lo) lo = h; if (h < hi) hi = h; }
+      let over = 0, base = 0; const eps = Math.max(.05, (lo - hi) * .001);
+      T.forEach(t => {
+        const nd = t[0] * d.x + t[1] * d.y + t[2] * d.z; if (nd < .7072) return;
+        const i = t[4], h = Math.min(p[i] * d.x + p[i + 1] * d.y + p[i + 2] * d.z, p[i + 3] * d.x + p[i + 4] * d.y + p[i + 5] * d.z, p[i + 6] * d.x + p[i + 7] * d.y + p[i + 8] * d.z);
+        if (h > lo - eps) base += t[3]; else over += t[3];
+      });
+      // Anteile an der Oberfläche; Höhe zählt nur bei fast gleichem Ergebnis, sehr kleine Auflage kippt um
+      const score = over / surf - .4 * base / surf + .05 * (lo - hi) / size.length() + (base / surf < .005 ? .5 : 0);
+      if (!best || score < best.score - 1e-6) best = { score, d };
+    });
+    return best.d;
+  }
+  $('autoBtn').onclick = () => {
+    const d = bestDown(), same = d.z < -.99999;
+    if (!same) rotate(new THREE.Quaternion().setFromUnitVectors(d, new THREE.Vector3(0, 0, -1)));
+    $('overSw').setAttribute('aria-checked', 'true'); overhang();
+    hint(same ? 'Liegt schon gut' : 'Ausgerichtet: wenig Überhang, große Auflage');
+  };
 
   // Druck: Bett, Material, Füllung, Preis (gemerkt auf dem Gerät)
   const PKEY = 'quickstl-druck', P = { bed: '256', mat: '1.24', infill: 15, price: 20 };
@@ -597,21 +664,44 @@
   controls.addEventListener('change', () => { dirty = true; });
   (function loop() { controls.update(); if (dirty) { dirty = false; layoutMarks(); renderer.render(scene, camera); } requestAnimationFrame(loop); })();
 
-  function load(file) {
-    if (!file) return;
-    const rd = new FileReader();
-    rd.onload = () => {
-      try { let g = new THREE.STLLoader().parse(rd.result); if (g.index) g = g.toNonIndexed(); if (!g.attributes.position || !g.attributes.position.count) throw 0;
-        g.deleteAttribute('color'); g.computeVertexNormals(); show(g, file.name, file.size); } // manche Exporter schreiben Null-Normalen
-      catch (e) { $('fname').textContent = 'Datei ist keine gültige STL'; $('fsize').textContent = file.name; }
-    };
-    rd.readAsArrayBuffer(file);
+  let parts = [], seq = 0;
+  function geoOf(pos) {
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.computeVertexNormals(); return g;
   }
+  async function load(file) {
+    if (!file) return;
+    const my = ++seq, ext = (/\.(3mf|obj)$/i.exec(file.name) || [])[1];
+    try {
+      $('fsize').textContent = 'Wird geöffnet …';
+      const buf = await file.arrayBuffer(); let list;
+      if (ext) list = await QSFormate.lesen(file.name, buf);
+      else {
+        let g = new THREE.STLLoader().parse(buf); if (g.index) g = g.toNonIndexed();
+        list = g.attributes.position && g.attributes.position.count ? [{ name: '', pos: g.attributes.position.array }] : []; // Normalen neu: manche Exporter schreiben Null-Normalen
+      }
+      if (my !== seq) return; // inzwischen wurde eine andere Datei geöffnet
+      if (!list.length || list.some(x => !x.pos.every(isFinite))) throw 0;
+      parts = list; $('partRow').hidden = list.length < 2;
+      $('part').replaceChildren(...list.map((x, i) => new Option(x.name, i)), new Option('Alle ' + list.length + ' Teile', 'all'));
+      openPart = i => {
+        const all = i === 'all', pos = all ? new Float32Array(parts.reduce((n, x) => n + x.pos.length, 0)) : parts[i].pos.slice(); let o = 0;
+        if (all) parts.forEach(x => { pos.set(x.pos, o); o += x.pos.length; });
+        show(geoOf(pos), file.name, file.size);
+        if (parts.length > 1 && !all) fileName = parts[i].name.replace(/[\\/:*?"<>|]/g, '-').replace(/\.(stl|3mf|obj)$/i, '');
+      };
+      openPart(0);
+    } catch (e) {
+      if (my !== seq) return;
+      $('fname').textContent = e && e.text || 'Datei ist keine gültige ' + (ext ? ext.toUpperCase() : 'STL'); $('fsize').textContent = file.name;
+    }
+  }
+  let openPart = () => {};
+  $('part').onchange = () => openPart($('part').value);
   $('openBtn').onclick = () => $('fileIn').click();
   $('fileIn').onchange = e => { load(e.target.files[0]); e.target.value = ''; }; // leeren, damit dieselbe Datei erneut geht
-  ['dragenter', 'dragover'].forEach(t => stage.addEventListener(t, e => { e.preventDefault(); stage.classList.add('drag'); }));
-  ['dragleave', 'drop'].forEach(t => stage.addEventListener(t, e => { e.preventDefault(); stage.classList.remove('drag'); }));
-  stage.addEventListener('drop', e => load(e.dataTransfer.files[0]));
+  ['dragenter', 'dragover'].forEach(t => document.addEventListener(t, e => { e.preventDefault(); stage.classList.add('drag'); }));
+  ['dragleave', 'drop'].forEach(t => document.addEventListener(t, e => { e.preventDefault(); if (t === 'dragleave' && e.relatedTarget) return; stage.classList.remove('drag'); }));
+  document.addEventListener('drop', e => load(e.dataTransfer.files[0]));
 
   const pick = (sel, btn) => document.querySelectorAll(sel).forEach(b => b.setAttribute('aria-pressed', b === btn));
   document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { view = b.dataset.view; pick('[data-view]', b); fit(); });
@@ -634,7 +724,7 @@
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   }
-  const base = () => fileName.replace(/\.stl$/i, '');
+  const base = () => fileName.replace(/\.(stl|3mf|obj)$/i, '');
   $('shotBtn').onclick = () => { layoutMarks(); renderer.render(scene, camera); renderer.domElement.toBlob(b => { if (b) download(b, base() + '.png'); }); };
   // Binäre STL: 80 Byte Kopf, Anzahl, je Dreieck Normale + 3 Punkte + 2 Byte
   $('saveBtn').onclick = () => {
@@ -645,7 +735,7 @@
       [b.x, b.y, b.z].forEach((v, k) => dv.setFloat32(o + k * 4, v, true));
       for (let k = 0; k < 9; k++) dv.setFloat32(o + 12 + k * 4, p[i + k], true);
     }
-    download(new Blob([dv.buffer], { type: 'model/stl' }), base() + '-gedreht.stl');
+    download(new Blob([dv.buffer], { type: 'model/stl' }), base() + (($('saveTxt').textContent.startsWith('G') ? '-angepasst' : '')) + '.stl');
   };
   $('perspSw').onclick = () => setPerspective(toggle('perspSw'));
   const MOON = $('themeBtn').innerHTML;
