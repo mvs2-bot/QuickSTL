@@ -1,5 +1,5 @@
-/* QuickSTL – 3MF und OBJ lesen (ohne Bibliothek).
-   QSFormate.lesen(name, buffer) → Promise<[{ name, pos: Float32Array }]>, je Dreieck 9 Werte in mm, eine Liste je Teil. */
+/* QuickSTL – 3MF und OBJ lesen (ohne Bibliothek), STEP über occt-import-js (erst beim ersten Öffnen geladen).
+   QSFormate.lesen(name, buffer, melden) → Promise<[{ name, pos: Float32Array }]>, je Dreieck 9 Werte in mm, eine Liste je Teil. */
 (function () {
   const MAX = 700 * 1048576; // entpackt; schützt vor absichtlich aufgeblähten Archiven
   const UNIT = { micron: .001, millimeter: 1, centimeter: 10, inch: 25.4, foot: 304.8, meter: 1000 };
@@ -111,5 +111,63 @@
     return out.length ? [{ name: '', pos: Float32Array.from(out) }] : [];
   }
 
-  window.QSFormate = { lesen: async (name, buf) => /\.3mf$/i.test(name) ? read3mf(buf) : readObj(buf) };
+  /* STEP: Flächen beschreibt die Datei mathematisch, das Vernetzen übernimmt OpenCASCADE (WebAssembly) in einem Worker */
+  const OCCT = 'https://cdn.jsdelivr.net/npm/occt-import-js@0.0.23/dist/occt-import-js'; // Adresse auch in sw.js
+  const SRI = { '.js': 'sha384-Z8pO9JEhFZF+mvDKxMuLvPT85VP7nly8CqYjBatl0bMeW9OsaKCes4gEUPL4nihc', '.wasm': 'sha384-6BbVZ7iPDgcRszsoavxGz4TaYCwC2EkeYCy1aR9XFwqMZYXDQP+0vZSTP6Yw35iD' };
+
+  // Läuft im Worker (als Text übergeben): keine Zugriffe nach außen
+  function worker() {
+    self.onmessage = async e => {
+      try {
+        const occt = await self.occtimportjs({ wasmBinary: e.data.wasm });
+        // Abweichung höchstens 0,05 % der Teilegröße und rund 11° je Abschnitt: glatte Rundungen bei handlicher Größe
+        const r = occt.ReadStepFile(new Uint8Array(e.data.buf), { linearUnit: 'millimeter', linearDeflectionType: 'bounding_box_ratio', linearDeflection: .0005, angularDeflection: .2 });
+        const list = [];
+        (function walk(node, name) {
+          if (!node) return;
+          name = node.name || name;
+          for (const i of node.meshes || []) {
+            const m = r.meshes[i], p = m.attributes.position.array, ix = m.index.array, pos = new Float32Array(ix.length * 3);
+            for (let k = 0; k < ix.length; k++) for (let c = 0; c < 3; c++) pos[k * 3 + c] = p[ix[k] * 3 + c];
+            if (pos.length) list.push({ name: m.name || name, pos });
+          }
+          for (const n of node.children || []) walk(n, name);
+        })(r.success && r.root, '');
+        self.postMessage({ ok: r.success, list }, list.map(x => x.pos.buffer));
+      } catch (x) { self.postMessage({ ok: false }); }
+    };
+  }
+
+  let lib = null;
+  function loadLib() {
+    const get = x => fetch(OCCT + x, { integrity: SRI[x] }).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); });
+    return lib = lib || Promise.all([get('.js'), get('.wasm')])
+      .then(([js, wasm]) => ({ url: URL.createObjectURL(new Blob([js, '\n;(' + worker + ')();'], { type: 'text/javascript' })), wasm }))
+      .catch(() => { lib = null; throw err('STEP braucht beim ersten Mal Internet'); });
+  }
+
+  let running = null; // nur eine STEP-Datei gleichzeitig: eine neue bricht die alte ab
+  async function readStep(buf, melden) {
+    if (!new TextDecoder().decode(new Uint8Array(buf, 0, Math.min(1024, buf.byteLength))).includes('ISO-10303-21')) throw err('Datei ist keine gültige STEP');
+    if (!lib) melden('STEP-Modul wird geladen (einmalig, rund 3 MB) …');
+    const { url, wasm } = await loadLib();
+    melden('Wird berechnet …');
+    if (running) running();
+    const w = new Worker(url);
+    try {
+      const r = await new Promise((ok, no) => {
+        running = () => no(err('Abgebrochen'));
+        w.onmessage = e => ok(e.data); w.onerror = e => { e.preventDefault(); ok({ ok: false }); };
+        w.postMessage({ buf, wasm }, [buf]);
+      });
+      if (!r.ok) throw err('STEP konnte nicht gelesen werden');
+      if (!r.list.length) throw err('STEP enthält keine Körper');
+      // Manche Programme tragen statt eines Namens nur sich selbst ein
+      return r.list.map((x, i) => ({ name: !x.name || /^(Open CASCADE|=>\[)/i.test(x.name) ? 'Teil ' + (i + 1) : x.name, pos: x.pos }));
+    } finally { w.terminate(); }
+  }
+
+  window.QSFormate = {
+    lesen: async (name, buf, melden = () => {}) => /\.3mf$/i.test(name) ? read3mf(buf) : /\.ste?p$/i.test(name) ? readStep(buf, melden) : readObj(buf)
+  };
 })();

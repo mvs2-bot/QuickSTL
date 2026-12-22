@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>QuickSTL</title>
-<meta name="description" content="STL-Dateien im Browser ansehen, vermessen und für den 3D-Druck prüfen">
+<meta name="description" content="STL-, STEP-, 3MF- und OBJ-Dateien im Browser ansehen, vermessen und für den 3D-Druck prüfen">
 <meta name="theme-color" content="#f2f2f7">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -209,12 +209,12 @@
         <span class="fi"><svg class="ic"><use href="#cube"/></svg></span>
         <div style="min-width:0"><b id="fname">Beispiel: Halter.stl</b><small id="fsize">Beispielmodell</small></div>
       </div>
-      <input type="file" id="fileIn" accept=".stl,.3mf,.obj,model/stl,model/3mf,model/obj" hidden>
+      <input type="file" id="fileIn" accept=".stl,.step,.stp,.3mf,.obj,model/stl,model/step,model/3mf,model/obj" hidden>
       <button class="btn" type="button" id="openBtn">
         <svg class="ic" viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/></svg>Datei öffnen
       </button>
       <div class="row" id="partRow" hidden><label for="part">Teil</label><select class="field" id="part"></select></div>
-      <p class="note">STL, 3MF oder OBJ, auch per Ziehen · bleibt auf deinem Gerät</p>
+      <p class="note">STL, STEP, 3MF oder OBJ, auch per Ziehen · bleibt auf deinem Gerät</p>
     </section>
 
     <section class="card">
@@ -430,7 +430,8 @@
       setTimeout(() => { // erst zeigen, dann prüfen
         if (!mesh || mesh.geometry !== geo) return;
         const n = openEdges(geo);
-        if (n) say('closed', 'warn', 'Netz hat ' + n.toLocaleString('de-DE') + ' offene Kanten, vor dem Druck reparieren');
+        if (n) say('closed', 'warn', (/\.ste?p$/i.test(name) ? 'Umgerechnetes Netz hat ' : 'Netz hat ') + n.toLocaleString('de-DE') + ' offene Kanten, ' +
+          (/\.ste?p$/i.test(name) ? 'im Slicer prüfen' : 'vor dem Druck reparieren')); // STEP: feine Spalten entstehen erst beim Vernetzen
         else say('closed', 'ok', 'Netz ist geschlossen');
       }, 60);
     }
@@ -670,11 +671,11 @@
   }
   async function load(file) {
     if (!file) return;
-    const my = ++seq, ext = (/\.(3mf|obj)$/i.exec(file.name) || [])[1];
+    const my = ++seq, ext = (/\.(3mf|obj|step|stp)$/i.exec(file.name) || [])[1];
     try {
       $('fsize').textContent = 'Wird geöffnet …';
       const buf = await file.arrayBuffer(); let list;
-      if (ext) list = await QSFormate.lesen(file.name, buf);
+      if (ext) list = await QSFormate.lesen(file.name, buf, t => { if (my === seq) $('fsize').textContent = t; });
       else {
         let g = new THREE.STLLoader().parse(buf); if (g.index) g = g.toNonIndexed();
         list = g.attributes.position && g.attributes.position.count ? [{ name: '', pos: g.attributes.position.array }] : []; // Normalen neu: manche Exporter schreiben Null-Normalen
@@ -687,12 +688,13 @@
         const all = i === 'all', pos = all ? new Float32Array(parts.reduce((n, x) => n + x.pos.length, 0)) : parts[i].pos.slice(); let o = 0;
         if (all) parts.forEach(x => { pos.set(x.pos, o); o += x.pos.length; });
         show(geoOf(pos), file.name, file.size);
-        if (parts.length > 1 && !all) fileName = parts[i].name.replace(/[\\/:*?"<>|]/g, '-').replace(/\.(stl|3mf|obj)$/i, '');
+        if (parts.length > 1 && !all) fileName = parts[i].name.replace(/[\\/:*?"<>|]/g, '-').replace(/\.(stl|3mf|obj|step|stp)$/i, '');
       };
-      openPart(0);
+      // Eine STEP-Baugruppe gehört zusammen, eine 3MF ist eine Druckplatte mit einzelnen Teilen
+      const first = list.length > 1 && /^ste?p$/i.test(ext) ? 'all' : 0; $('part').value = first; openPart(first);
     } catch (e) {
       if (my !== seq) return;
-      $('fname').textContent = e && e.text || 'Datei ist keine gültige ' + (ext ? ext.toUpperCase() : 'STL'); $('fsize').textContent = file.name;
+      $('fname').textContent = e && e.text || 'Datei ist keine gültige ' + (ext ? ext.toUpperCase().replace('STP', 'STEP') : 'STL'); $('fsize').textContent = file.name;
     }
   }
   let openPart = () => {};
@@ -724,7 +726,7 @@
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   }
-  const base = () => fileName.replace(/\.(stl|3mf|obj)$/i, '');
+  const base = () => fileName.replace(/\.(stl|3mf|obj|step|stp)$/i, '');
   $('shotBtn').onclick = () => { layoutMarks(); renderer.render(scene, camera); renderer.domElement.toBlob(b => { if (b) download(b, base() + '.png'); }); };
   // Binäre STL: 80 Byte Kopf, Anzahl, je Dreieck Normale + 3 Punkte + 2 Byte
   $('saveBtn').onclick = () => {

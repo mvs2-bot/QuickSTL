@@ -1,6 +1,6 @@
 # CLAUDE.md – QuickSTL
 
-Werkzeug-Seite: STL-, 3MF- und OBJ-Dateien im Browser ansehen und vermessen (nichts wird hochgeladen). Unter `/QuickSTL/` auf GitHub Pages.
+Werkzeug-Seite: STL-, STEP-, 3MF- und OBJ-Dateien im Browser ansehen und vermessen (nichts wird hochgeladen). Unter `/QuickSTL/` auf GitHub Pages.
 Kein Build, kein npm, kein Login: reines HTML/CSS/JS, three.js `0.128.0` (inkl. OrbitControls, STLLoader) per CDN.
 Sprache in UI, Kommentaren und Commits: Deutsch. Ausführliche Beschreibung: `README.md`.
 
@@ -8,7 +8,7 @@ Sprache in UI, Kommentaren und Commits: Deutsch. Ausführliche Beschreibung: `RE
 - **Git: immer direkt auf `main`** (vorher `git pull --rebase`), keine Feature-Branches, keine Pull Requests, nie Force-Push.
 - Nicht das ganze Repo einlesen: per `grep -n` gezielt die betroffene Stelle öffnen.
 - Vor dem Push selbst prüfen: JS-Syntax (`node --check`, Inline-Skripte), IDs/Referenzen, Hell + Dunkel, alle drei Anzeigearten.
-- **Bei Änderungen an gecachten Dateien die Version in `sw.js` hochzählen** (`CACHE = 'quickstl-vN'`, neue Datei in `ASSETS`). three.js-Version: Adressen + SRI in `index.html` und `CDN` in `sw.js` gemeinsam ändern.
+- **Bei Änderungen an gecachten Dateien die Version in `sw.js` hochzählen** (`CACHE = 'quickstl-vN'`, neue Datei in `ASSETS`). three.js-Version: Adressen + SRI in `index.html` und `CDN` in `sw.js` gemeinsam ändern. occt-import-js: Adresse + SRI in `formate.js`, `STEP` und `STEP_CACHE` in `sw.js`.
 - Bei Änderung an Architektur oder Dateistruktur diese Datei im selben Commit anpassen (max. 150 Zeilen).
 - Keine Secrets. Keine Schlüssel oder privaten Daten im Repo.
 
@@ -16,9 +16,9 @@ Sprache in UI, Kommentaren und Commits: Deutsch. Ausführliche Beschreibung: `RE
 | Datei | Inhalt |
 | --- | --- |
 | `index.html` | komplette Seite: Theme-Vorab-Skript, CSS (`<style>`), Markup, Viewer-Logik |
-| `formate.js` | liest 3MF (ZIP + XML, Bambu-Pfade `p:path`) und OBJ ohne Bibliothek: `QSFormate.lesen()` gibt Teile mit Dreiecks-Punkten in mm |
+| `formate.js` | liest 3MF (ZIP + XML, Bambu-Pfade `p:path`) und OBJ ohne Bibliothek, STEP über occt-import-js (WASM vom CDN, erst bei Bedarf, im Worker aus einem Blob): `QSFormate.lesen()` gibt Teile mit Dreiecks-Punkten in mm |
 | `/shared/ios-nav.js` | zentral aus `mvs2-bot.github.io/shared/` geladen (keine Kopie mehr, im SW-Cache); nur dort ändern |
-| `sw.js` | Service Worker (Offline, inkl. three.js vom CDN) |
+| `sw.js` | Service Worker (Offline, inkl. three.js vom CDN; STEP-Modul im eigenen Cache `quickstl-step-…` ab dem ersten Gebrauch) |
 | `manifest.json`, `icon.svg`, `icons/` | PWA |
 
 ## Hinweise

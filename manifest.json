@@ -1,7 +1,7 @@
 {
   "name": "QuickSTL",
   "short_name": "QuickSTL",
-  "description": "STL, 3MF und OBJ ansehen, vermessen und für den 3D-Druck prüfen",
+  "description": "STL, STEP, 3MF und OBJ ansehen, vermessen und für den 3D-Druck prüfen",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -39,6 +39,10 @@
       "accept": {
         "model/stl": [
           ".stl"
+        ],
+        "model/step": [
+          ".step",
+          ".stp"
         ],
         "model/3mf": [
           ".3mf"
