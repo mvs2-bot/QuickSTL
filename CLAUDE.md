@@ -8,6 +8,7 @@ Sprache in UI, Kommentaren und Commits: Deutsch. Ausführliche Beschreibung: `RE
 - **Git: immer direkt auf `main`** (vorher `git pull --rebase`), keine Feature-Branches, keine Pull Requests, nie Force-Push.
 - Nicht das ganze Repo einlesen: per `grep -n` gezielt die betroffene Stelle öffnen.
 - Vor dem Push selbst prüfen: JS-Syntax (`node --check`, Inline-Skripte), IDs/Referenzen, Hell + Dunkel, alle drei Anzeigearten.
+- **Bei Änderungen an gecachten Dateien die Version in `sw.js` hochzählen** (`CACHE = 'quickstl-vN'`, neue Datei in `ASSETS`). three.js-Version: Adressen + SRI in `index.html` und `CDN` in `sw.js` gemeinsam ändern.
 - Bei Änderung an Architektur oder Dateistruktur diese Datei im selben Commit anpassen (max. 150 Zeilen).
 - Keine Secrets. Keine Schlüssel oder privaten Daten im Repo.
 
@@ -16,7 +17,8 @@ Sprache in UI, Kommentaren und Commits: Deutsch. Ausführliche Beschreibung: `RE
 | --- | --- |
 | `index.html` | komplette Seite: Theme-Vorab-Skript, CSS (`<style>`), Markup, Viewer-Logik |
 | `/shared/ios-nav.js` | zentral aus `mvs2-bot.github.io/shared/` geladen (keine Kopie mehr, im SW-Cache); nur dort ändern |
-| `manifest.json`, `icon.svg`, `icons/` | PWA-Icons (kein Service Worker) |
+| `sw.js` | Service Worker (Offline, inkl. three.js vom CDN) |
+| `manifest.json`, `icon.svg`, `icons/` | PWA |
 
 ## Hinweise
 - Viewer `.stage` (Canvas, `touch-action: none` für Drehen/Zoomen) links, Seitenleiste 300 px rechts; unter 820 px einspaltig.

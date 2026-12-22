@@ -11,10 +11,11 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" sizes="180x180">
 <link rel="manifest" href="manifest.json">
 <script>
-  // Darstellung gilt für alle Seiten (overall-theme), vor dem ersten Rendern setzen. Standard: hell.
+  // Darstellung gilt für alle Seiten (overall-theme), vor dem ersten Rendern setzen. Ohne Wahl folgt die Seite dem Gerät.
   (function () {
-    var t = 'light';
-    try { t = localStorage.getItem('overall-theme') || localStorage.getItem('dash-theme') || 'light'; } catch (e) {}
+    var t = null;
+    try { t = localStorage.getItem('overall-theme') || localStorage.getItem('dash-theme'); } catch (e) {}
+    if (t !== 'dark' && t !== 'light') t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     document.documentElement.setAttribute('data-theme', t);
   })();
 </script>
@@ -80,6 +81,7 @@
   .file b { display: block; color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
   .file small { color: var(--mute); font-size: 12px; }
   .btn { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 40px; margin-top: 12px; background: var(--p1); color: var(--on-p1); border: 0; border-radius: 10px; font-weight: 600; font-size: 14px; }
+  .btn:disabled { opacity: .45; cursor: default; }
   .note { margin: 8px 0 0; font-size: 11px; color: var(--mute); text-align: center; }
 
   .dims { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
@@ -109,7 +111,7 @@
   @media (hover: hover) and (pointer: fine) {
     .icon-btn:hover { background: var(--hover); }
     .mini:hover { background: var(--hover); }
-    .btn:hover { filter: brightness(1.06); }
+    .btn:hover:not(:disabled) { filter: brightness(1.06); }
   }
   @media (prefers-reduced-motion: reduce) { .switch, .switch::after { transition: none; } }
   /* Anzeigearten (mvs2-bot.github.io/docs/ANZEIGEARTEN.md): Touch ≥ 44 px, QHD breiter */
@@ -223,14 +225,22 @@
 </main>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js" integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js" integrity="sha384-wagZhIFgY4hD+7awjQjR4e2E294y6J2HSnd8eTNc15ZubTeQeVRZwhQJ+W6hnBsf" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js" integrity="sha384-QF8EmP6pyNE+i7WmcltzC4ddzFVKDxfn5WD5gXyKTSE4SCw0R25TI+q0LUlnf7tq" crossorigin="anonymous"></script>
 <script>
 (function () {
   const $ = id => document.getElementById(id);
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   const fmt = (n, d = 1) => n.toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });
+
+  // three.js kommt vom CDN: fehlt es (erster Aufruf ohne Netz), verständlich melden statt leerer Ansicht
+  if (!window.THREE || !THREE.OrbitControls || !THREE.STLLoader) {
+    $('hint').textContent = '3D-Ansicht nicht geladen. Bitte mit Internet neu laden.';
+    $('fname').textContent = 'Nicht verfügbar'; $('fsize').textContent = 'Internet nötig';
+    $('openBtn').disabled = true;
+    return;
+  }
 
   // Volumen = Summe der signierten Tetraeder (Ursprung + Dreieck), in mm³
   function volume(geo) {
@@ -355,7 +365,7 @@
     rd.readAsArrayBuffer(file);
   }
   $('openBtn').onclick = () => $('fileIn').click();
-  $('fileIn').onchange = e => load(e.target.files[0]);
+  $('fileIn').onchange = e => { load(e.target.files[0]); e.target.value = ''; }; // leeren, damit dieselbe Datei erneut geht
   ['dragenter', 'dragover'].forEach(t => stage.addEventListener(t, e => { e.preventDefault(); stage.classList.add('drag'); }));
   ['dragleave', 'drop'].forEach(t => stage.addEventListener(t, e => { e.preventDefault(); stage.classList.remove('drag'); }));
   stage.addEventListener('drop', e => load(e.dataTransfer.files[0]));
@@ -378,11 +388,21 @@
   }
   $('themeBtn').onclick = () => applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark', true);
   window.addEventListener('storage', e => { if (e.key === 'overall-theme' && e.newValue) applyTheme(e.newValue, false); });
+  if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
+    let own = null; try { own = localStorage.getItem('overall-theme') || localStorage.getItem('dash-theme'); } catch (err) {}
+    if (!own) applyTheme(e.matches ? 'dark' : 'light', false);
+  });
   if (matchMedia('(pointer: coarse)').matches) $('hint').textContent = 'Ziehen = drehen · Zwei Finger = zoomen & verschieben';
 
   show(sample(), 'Beispiel: Halter.stl', 0);
   applyTheme(document.documentElement.getAttribute('data-theme') || 'light', false);
 })();
+</script>
+<script>
+  // Service Worker: offline nutzbar
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+  }
 </script>
 <script src="/shared/ios-nav.js" defer></script>
 </body>
