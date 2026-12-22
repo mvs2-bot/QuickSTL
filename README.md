@@ -6,8 +6,13 @@ STL-Dateien im Browser ansehen und vermessen: [mvs2-bot.github.io/QuickSTL](http
 
 - **Ansicht:** drehen, zoomen, verschieben; 3D, Vorne, Oben, Seite; perspektivisch oder orthografisch; Volumen oder Gitter; vier Farben; Bauplatte mit 10-mm-Raster
 - **Maße:** X, Y, Z in mm, Volumen in cm³, Anzahl Dreiecke
-- **Filament:** grobe Schätzung in Gramm (PLA, 1,2 mm Wand, 15 % Füllung), kein Ersatz für den Slicer
-- **Öffnen:** über „STL öffnen“ oder Datei auf die Ansicht ziehen
+- **Messen:** zwei Punkte antippen, rastet an Ecken ein
+- **Schnitt:** Modell in X, Y oder Z aufschneiden und hineinsehen
+- **Drehen und ablegen:** um 90° drehen oder eine Fläche antippen, die auf dem Bett liegen soll; gedrehtes Modell als STL speichern
+- **Druck-Check:** passt es aufs Bett, Überhänge über 45° farbig, offene Kanten im Netz
+- **Bild:** Ansicht als PNG speichern
+- **Filament:** Material, Füllung und Preis einstellbar (localStorage `quickstl-druck`); grobe Schätzung in Gramm und Euro (1,2 mm Wand), kein Ersatz für den Slicer
+- **Öffnen:** über „STL öffnen“ oder Datei auf die Ansicht ziehen; als installierte App auch per Doppelklick auf eine STL-Datei (Chrome, Edge)
 - **Offline:** nach dem ersten Laden ohne Internet nutzbar, als App installierbar
 
 ## Technik

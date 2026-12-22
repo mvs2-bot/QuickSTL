@@ -21,6 +21,7 @@ Sprache in UI, Kommentaren und Commits: Deutsch. Ausführliche Beschreibung: `RE
 | `manifest.json`, `icon.svg`, `icons/` | PWA |
 
 ## Hinweise
+- Gezeichnet wird nur bei Änderungen (Szene geändert → als „dirty“ markieren, sonst bleibt das Bild alt). Druck-Einstellungen in `localStorage['quickstl-druck']`. `.stl`-Dateizuordnung über `file_handlers` im Manifest und `launchQueue`.
 - Viewer `.stage` (Canvas, `touch-action: none` für Drehen/Zoomen) links, Seitenleiste 300 px rechts; unter 820 px einspaltig.
 
 ## Design
