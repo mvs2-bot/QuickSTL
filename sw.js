@@ -2,7 +2,7 @@
 // Bei jeder Änderung an gecachten Dateien die Cache-Version erhöhen, neue Dateien in ASSETS aufnehmen.
 // Alle mvs2-Apps teilen sich den Cache-Speicher dieser Adresse: nur eigene alte Versionen (PREFIX) löschen.
 const PREFIX = 'quickstl-';
-const CACHE = 'quickstl-v4';
+const CACHE = 'quickstl-v5';
 const ASSETS = ['./', './index.html', './formate.js', '/shared/ios-nav.js', './manifest.json', './icon.svg',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png'];
 // three.js mit fester Version vom CDN (gleiche Adressen wie in index.html, dort mit Prüfsumme)
